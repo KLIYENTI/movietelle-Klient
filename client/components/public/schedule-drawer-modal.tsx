@@ -182,12 +182,39 @@ export function ScheduleDrawerModal({
   const toggleSlot = (hour: number) => {
     if (selectedSlots.has(hour)) {
       setSelectedSlots((prev) => {
+        if ([...prev].some((slot) => slot > hour)) {
+          return new Set([...prev].filter((slot) => slot <= hour));
+        }
+
         const next = new Set(prev);
         next.delete(hour);
         return next;
       });
       setRangeAnchor(null);
       return;
+    }
+
+    if (rangeAnchor === null && selectedSlots.size > 0) {
+      const selected = [...selectedSlots];
+      const firstSelected = Math.min(...selected);
+      const lastSelected = Math.max(...selected);
+      const hasGap = Array.from(
+        { length: lastSelected - firstSelected + 1 },
+        (_, index) => firstSelected + index,
+      ).some(
+        (slot) =>
+          slot > nowHour && !bookedSet.has(slot) && !selectedSlots.has(slot),
+      );
+      if (hour > lastSelected && !hasGap) {
+        setSelectedSlots((prev) => {
+          const next = new Set(prev);
+          for (let slot = lastSelected + 1; slot <= hour; slot++) {
+            if (slot > nowHour && !bookedSet.has(slot)) next.add(slot);
+          }
+          return next;
+        });
+        return;
+      }
     }
 
     if (rangeAnchor === null) {
