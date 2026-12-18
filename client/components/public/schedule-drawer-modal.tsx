@@ -181,12 +181,20 @@ export function ScheduleDrawerModal({
 
   const toggleSlot = (hour: number) => {
     if (selectedSlots.has(hour)) {
-      setSelectedSlots((prev) => {
-        const next = new Set(prev);
-        next.delete(hour);
-        return next;
-      });
-      setRangeAnchor(null);
+      const hasLaterSelection = [...selectedSlots].some((slot) => slot > hour);
+      if (hasLaterSelection) {
+        setSelectedSlots((prev) =>
+          new Set([...prev].filter((slot) => slot <= hour)),
+        );
+        setRangeAnchor(Math.min(...selectedSlots));
+      } else {
+        setSelectedSlots((prev) => {
+          const next = new Set(prev);
+          next.delete(hour);
+          return next;
+        });
+        setRangeAnchor(null);
+      }
       return;
     }
 
